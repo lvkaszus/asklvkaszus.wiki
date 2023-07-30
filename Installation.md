@@ -7,6 +7,282 @@ But if you don't want to use Docker for this project, there is also a Manual Ins
 
 ## Docker
 
+- TODO!
 
 
 ## Manual Installation
+
+Follow these steps, when you want to install this application with Frontend and Admin Panel:
+
+### Prerequisites
+
+- Get a domain name and a server with Linux installed on it. For free, you can get a server using Oracle Cloud and get up to 4 cores and 24GB of RAM to use on ARM64 architecture (overkill for this project, but if you want to deploy some other applications than that, it can be useful!)
+
+- Point your domain name to your server by editing DNS records in your domain registrar. You can use Cloudflare DNS for this. If you want to use Cloudflare, you must change the NS records in your domain registrar pointing to Cloudflare (NS1: xxxxx.ns.cloudflare.com NS2: xxxxx.ns.cloudflare.com) and then change the main DNS records (A, CNAME etc.) in Cloudflare Dashboard to point to your server. You also will get free SSL/TLS certificate for your domain.
+
+- Open ports `80` and `443` to enable HTTP and HTTPS on your server. For example if you are using FirewallD as your firewall, just use those commands on your server:
+
+```
+sudo firewall-cmd --zone=public --permanent --add-port=80/tcp
+sudo firewall-cmd --zone=public --permanent --add-port=443/tcp
+sudo firewall-cmd --reload
+```
+
+- Install required packages by using this command if you are using APT Package Manager and Ubuntu:
+
+`sudo apt install -y build-essential libssl-dev libffi-dev python3-dev python3-pip python3-venv mariadb-server redis git`
+
+- Install Node Version Manager by using this command:
+
+`curl https://raw.githubusercontent.com/creationix/nvm/master/install.sh | bash`
+
+- Also, execute commands that are displayed after installation of NVM:
+
+```
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+```
+
+- Install NPM package using:
+
+`nvm install node`
+
+- Run MySQL Secure Installation binary provided by MariaDB Package and configure it to your needs by following the instructions displayed on your screen:
+
+`sudo mysql_secure_installation`
+
+There are my settings if you don't know what select here:
+
+```
+Enter current password for root (enter for none): --- <ENTER YOUR MARIADB ROOT PASSWORD IF YOU SET ONE, IF NOT JUST PRESS ENTER!>
+
+Switch to unix_socket authentication [Y/n] N --- <IF YOU DON'T HAVE A MESSAGE ABOUT ROOT ACCOUNT PROTECTED, TYPE "Y" THERE AND PRESS ENTER!>
+
+Change the root password? [Y/n] N --- <IF YOU DON'T HAVE A MESSAGE ABOUT ROOT ACCOUNT PROTECTED, TYPE "Y" THERE AND ENTER YOUR NEW ROOT PASSWORD!>
+
+Remove anonymous users? [Y/n] Y
+
+Disallow root login remotely? [Y/n] Y
+
+Remove test database and access to it? [Y/n] Y
+
+Reload privilege tables now? [Y/n] Y
+```
+
+- Create database and `asklvkaszus` user for backend to database communication:
+
+```
+sudo mysql -u root
+
+
+CREATE DATABASE asklvkaszus;
+
+CREATE USER 'asklvkaszus'@'localhost' IDENTIFIED BY 'enter_asklvkaszus_user_password_there';
+
+GRANT ALL PRIVILEGES ON asklvkaszus.* TO 'asklvkaszus'@'localhost';
+
+FLUSH PRIVILEGES;
+
+EXIT;
+```
+
+- Clone project repository and enter it's directory by typing this command:
+
+`git clone https://github.com/lvkaszus/asklvkaszus-react`
+
+- And from now, you are ready to install core components of this project like Backend, then Frontend and lastly the Admin Panel!
+
+<br><br>
+
+### Backend
+
+- Create Python Virtual Environment for Ask @lvkaszus! Backend and enable it:
+
+`python3 -m venv asklvkaszus-backend && cd asklvkaszus-backend && source bin/activate`
+
+- Copy all contents of Non-Docker Backend directory to your created Python Virtual Environment folder:
+
+`cp asklvkaszus-react/asklvkaszus-backend/nondocker/*.* <YOUR PYTHON ENV DIRECTORY PATH HERE> `
+
+- Open `asklvkaszus-backend.py` file with your favourite text editor for example with `nano`:
+
+`nano asklvkaszus-backend.py`
+
+- Search for `# BEGIN CONFIGURATION` line and modify some things below it:
+
+<br>
+
+`CORS(app, origins=["http://YOUR_MAIN_FRONTEND", "http://YOUR_ADMIN_FRONTEND"])` - Please enter there your Main Frontend URL and Admin Panel URL with HTTPS at the beginning.
+
+<br>
+
+`API_KEY = "changeme"` - Generate random password with good length (32 characters recommended), this will be used to authenticate you to the API that Admin Page uses.
+
+<br>
+
+`host='localhost'` - Enter your MariaDB Database Server hostname. If you are installing it on the same host, you can leave defaults there.
+<br>
+`port=3306` - Enter your MariaDB Database Server port. If you didn't change MariaDB port, you can leave defaults there.
+<br>
+`user='asklvkaszus'` - Enter your MariaDB User for Backend access. If you didn't change username, you can leave defaults there.
+<br>
+`password='changeme'` - Please change this default password to password that you provided to Backend user when configuring MariaDB Server.
+<br>
+`database='asklvkaszus'` - Enter your Database Name from MariaDB that Backend will use to store your questions and answers. If you didn't change Database Name, you can leave defaults there.
+
+<br>
+
+`redisurl = "redis://localhost:6379"` - Enter your Redis URL with port at the end of it for Backend Rate-limiting. If you didn't do anything with Redis Configuration, just leave defaults there.
+
+
+- And that's should be it for configuring Backend. Save the file by pressing `Ctrl+S` and exit the editor by pressing `Ctrl+X`.
+
+- Install all required dependencies by executing this command inside your created PyEnv for Backend:
+
+`pip install -r requirements.txt`
+
+- After done installing dependencies, check if you can run Python Backend without any problems. If you see this, you are good to go!
+
+```
+python3 asklvkaszus-backend.py
+
+ * Serving Flask app 'asklvkaszus-backend'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+```
+
+- Also check if you can run GUnicorn HTTP Server for Backend. You should see something like this:
+
+```
+gunicorn -c gunicorn_config.py asklvkaszus-backend:app
+
+[2023-07-30 20:39:19 +0000] [26394] [INFO] Starting gunicorn 21.2.0
+[2023-07-30 20:39:19 +0000] [26394] [INFO] Listening at: http://0.0.0.0:3030 (26394)
+[2023-07-30 20:39:19 +0000] [26394] [INFO] Using worker: gthread
+[2023-07-30 20:39:19 +0000] [26395] [INFO] Booting worker with pid: 26395
+```
+
+- If both of these things are working correcly, then you can create systemd service unit by entering this command:
+
+`sudo nano /etc/systemd/system/asklvkaszus-backend.service`
+
+- Paste this contents into this new file:
+
+```
+[Unit]
+Description=Ask @lvkaszus! - Python Flask Backend Service
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/<YOUR_USERNAME>/asklvkaszus-backend
+Environment="PATH=/home/<YOUR_USERNAME>/asklvkaszus-backend/bin"
+ExecStart=/home/<YOUR_USERNAME>/asklvkaszus-backend/bin/gunicorn -c /home/<YOUR_USERNAME>/asklvkaszus-backend/gunicorn_config.py asklvkaszus-backend:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+- Refresh systemd services, enable and also start Backend service:
+
+```
+sudo systemctl daemon-reload
+sudo systemctl enable --now asklvkaszus-backend
+```
+
+- Deactivate Python Virtual Environment:
+
+`deactivate`
+
+- And that's should be it for Backend installation and configuration!
+
+<br><br>
+
+### Frontend
+
+- Go to your cloned repository folder and then to Frontend folder, for example:
+
+`cd ~/asklvkaszus-react/asklvkaszus-frontend`
+
+- Install required NPM dependencies:
+
+`npm install`
+
+- Create new Environment Variable File by using:
+
+`nano .env`
+
+- And pasting this to .env file, modify those accordingly:
+
+```
+VITE_API_DOMAIN_NAME="YourBackendDomainNameWithoutHttpsAtTheBeginning"
+VITE_YOUR_NICKNAME="YourNickname"
+```
+
+- When you are done modifying those variables, save and exit your file editor.
+
+- Build source files:
+
+`npm run build`
+
+- Check if `dist` folder exists by entering `ls` command. If yes, move it to `/var/www/` folder or other that matches your case:
+
+```
+sudo mkdir /var/www # This is needed if you don't installed Apache2 or NGINX yet or if it does not exists!
+sudo mv dist/ /var/www/asklvkaszus-frontend
+sudo chown -R www-data:www-data /var/www/asklvkaszus-frontend # You must install Apache2 or NGINX, without it this command may not work!
+```
+
+- And that's should be it for Frontend installation and configuration!
+
+<br><br>
+
+### Admin Panel
+
+- Go to your cloned repository folder and then to Admin Panel folder, for example:
+
+`cd ~/asklvkaszus-react/asklvkaszus-admin`
+
+- Install required NPM dependencies:
+
+`npm install`
+
+- Create new Environment Variable File by using:
+
+`nano .env`
+
+- And pasting this to .env file, modify those accordingly:
+
+```
+VITE_YOUR_NICKNAME="YourNickname"
+```
+
+- When you are done modifying those variables, save and exit your file editor.
+
+- Build source files:
+
+`npm run build`
+
+- Check if `dist` folder exists by entering `ls` command. If yes, move it to `/var/www/` folder or other that matches your case:
+
+```
+sudo mkdir /var/www # This is needed if you don't installed Apache2 or NGINX yet or if it does not exists!
+sudo mv dist/ /var/www/asklvkaszus-admin
+sudo chown -R www-data:www-data /var/www/asklvkaszus-admin # You must install Apache2 or NGINX, without it this command may not work!
+```
+
+- And that's should be it for Admin Panel installation and configuration!
+
+
+#### After installation Steps
+
+When you are done installing everything above for this project, head out to the <a href="https://github.com/lvkaszus/asklvkaszus-react/wiki/After-installation-steps">After installation steps</a> page to expose your freshly installed Anonymous Q&A application like this one to your domain name and world-wide web!
+
+
+#### You experienced problems after installation process?
+
+If you experienced any problems after the installation, visit <a href="https://github.com/lvkaszus/asklvkaszus-react/wiki/Common-problems-after-Installation">Common problems after Installation</a> wiki page for further help!
