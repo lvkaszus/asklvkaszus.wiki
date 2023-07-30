@@ -153,7 +153,13 @@ server {
 
 `sudo nginx -t`
 
-- If you see `nginx: the configuration file [...] syntax is ok` message on your screen, you can restart your NGINX server by running this command:
+- If you see `nginx: the configuration file [...] syntax is ok` message on your screen, you must fix permissions for your Frontend and Admin Panel static files:
+
+```
+sudo chown -R www-data:www-data /var/www/asklvkaszus-frontend # If you specified other directory than this while installing Frontend, please update it!
+sudo chown -R www-data:www-data /var/www/asklvkaszus-admin # If you specified other directory than this while installing Admin Panel, please update it!
+```
+- Finally, restart your NGINX server by running this command:
 
 `sudo service nginx restart`
 
