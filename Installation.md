@@ -4,16 +4,6 @@ If you want to install this project on your own server as Docker Containers, scr
 <br>
 But if you don't want to use Docker for this project, there is also a Manual Installation section below!
 
-
-## Docker
-
-- TODO!
-
-
-## Manual Installation
-
-Follow these steps, when you want to install this application with Frontend and Admin Panel:
-
 ### Prerequisites
 
 - Get a domain name and a server with Linux installed on it. For free, you can get a server using Oracle Cloud and get up to 4 cores and 24GB of RAM to use on ARM64 architecture (overkill for this project, but if you want to deploy some other applications than that, it can be useful!)
@@ -27,6 +17,159 @@ sudo firewall-cmd --zone=public --permanent --add-port=80/tcp
 sudo firewall-cmd --zone=public --permanent --add-port=443/tcp
 sudo firewall-cmd --reload
 ```
+
+## Docker
+
+You have two ways to deploy this project on your own server. You can use Docker Compose, or deployment by Docker CLI - choose way that you like.
+
+### Docker Compose
+
+- TODO!
+
+### Docker CLI
+
+- Let's start by downloading and installing Docker Engine on your own server. You can do this by following those simple steps: Just enter this commands below to your server when you are connected to it via SSH. 
+
+(Source: <a href="https://docs.docker.com/engine/install/">Docker Engine Installation Guide</a>)
+```
+sudo apt-get update && sudo apt-get install ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+
+echo \
+  "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
+  "$(. /etc/os-release && echo "$VERSION_CODENAME")" stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+sudo apt-get update
+
+sudo apt-get install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+- When you are done installing Docker Engine, enable and start Docker Engine (in case it it not enabled yet):
+
+`sudo systemctl enable --now docker`
+
+- Add your user to `docker` group to execute commands as non-root user:
+
+`sudo usermod -aG docker YOUR_USERNAME`
+
+- Log out and log in back into the server to apply group permissions changes.
+
+- You are ready to deploy "Ask @lvkaszus!" project onto your server! Let's start with something simple.
+
+- Not required but recommended: Create separate Docker Network for this project:
+
+`docker network create asklvkaszus-network` - You can customize network name to fit your needs.
+
+⚠️ WARNING! Remember your Docker Network name because you will need it to deploy needed containers inside this network with `--network YOUR_NETWORK_NAME` parameter when deploying every single container! ⚠️
+<br><br>
+### Backend in Docker
+
+⚠️ WARNING! Pay attention to the commands from now to not make any mistake while deployment process! ⚠️
+<br><br>
+- We are ready to deploy fresh MariaDB database image from Docker Hub registry using:
+
+`docker run -d --name asklvkaszusdatabase --network asklvkaszus-network -e MYSQL_USER=asklvkaszus -e MYSQL_PASSWORD=changemeplease -e MYSQL_ROOT_PASSWORD=changemeplease -e MYSQL_DATABASE=asklvkaszus --restart unless-stopped -p 3306:3306 mariadb:latest`
+
+Short explanation:
+<br>
+`MYSQL_USER=asklvkaszus` - Please enter there your main database user that your backend will use.
+<br>
+`MYSQL_PASSWORD=changemeplease` - Please change this default password and replace it by strong password that backend will use to access application database.
+<br>
+`MYSQL_ROOT_PASSWORD=changemeplease` - Please change this default password and replace it by strong password that is for administrative purposes.
+<br>
+`MYSQL_DATABASE=asklvkaszus` - You can modify database name used by this project, but you can also leave it default name.
+<br><br>
+`-p 3306:3306` - Specify the port that MariaDB should be accessible from. Do not change the numbers after the `:`!
+<br><br>
+- Docker Engine should start pulling images from Docker Hub repository, just please wait a while and it will be done and running!
+
+- When MariaDB image and container is running, you can now install Redis on your server:
+
+`docker run -d --name asklvkaszusredis --network asklvkaszus-network --restart unless-stopped -p 6379:6379 redis:latest`
+
+Short explanation:
+<br>
+`-p 6379:6379` - Please enter there your Redis port number that your backend will use. Do not change the numbers after the `:`!
+<br><br>
+- After you installed MariaDB Database and Redis Server successfully, you can now finally deploy backend container.
+
+`docker run -d --name asklvkaszusbackend --network asklvkaszus-network -e MAIN_ACCESS_URL="https://example.com" -e ADMIN_ACCESS_URL="https://example.com" -e AUTH_KEY="changeme" -e MYSQL_HOST=asklvkaszusdatabase -e MYSQL_PORT="3306" -e MYSQL_USER="asklvkaszus" -e MYSQL_PASSWORD="sameasindatabasecontainer" -e MYSQL_DATABASE="asklvkaszus" -e REDIS_URL="redis://asklvkaszusredis:6379" --restart unless-stopped -p 3030:3030 lvkaszus/asklvkaszus-backend:latest`
+
+Short explanation:
+<br>
+`MAIN_ACCESS_URL="https://example.com"` - Please enter there your main application URL where users will ask you questions.
+<br>
+`ADMIN_ACCESS_URL="https://example.com"` - Please enter there your application URL where you will be logging in for replying or deleting your questions.
+<br><br>
+`AUTH_KEY="changeme"` - Generate random password with good length (32 characters recommended), this will be used to authenticate you to the API that Admin Page uses.
+
+<br>
+
+`MYSQL_HOST=asklvkaszusdatabase` - Enter your MariaDB Database Server hostname. You can type your database container name if you want.
+<br>
+`MYSQL_PORT="3306"` - Enter your MariaDB Database Server port. If you didn't change MariaDB port, you can leave defaults there.
+<br>
+`MYSQL_USER="asklvkaszus"` - Enter your MariaDB User for Backend access. If you didn't change username, you can leave defaults there.
+<br>
+`MYSQL_PASSWORD="sameasindatabasecontainer"` - Please change this default password to password that you provided to Backend user when configuring MariaDB Server.
+<br>
+`MYSQL_DATABASE="asklvkaszus"` - Enter your Database Name from MariaDB that Backend will use to store your questions and answers. If you didn't change Database Name, you can leave defaults there.
+
+<br>
+
+`REDIS_URL="redis://asklvkaszusredis:6379"` - Enter your Redis URL with port at the end of it for Backend Rate-limiting. If you didn't do anything with Redis Configuration, just leave defaults there and change Redis hostname if you want.
+
+- And that's should be it for Backend installation and configuration!
+
+<br><br>
+
+### Frontend
+
+- Frontend and also the Admin Panel are pretty easy to setup with Docker. Just pull the image and deploy with one short command:
+
+`docker run -d --name asklvkaszusfrontend -p 3031:3031 -e YOUR_NICKNAME="@YourNickname" -e API_DOMAIN_NAME="ask.example.com" --restart unless-stopped lvkaszus/asklvkaszus-frontend:latest`
+
+Short explanation:
+<br>
+`-p 3031:3031` - Please enter there your port number that your Frontend will use. Do not change the numbers after the `:`!
+<br><br>
+`YOUR_NICKNAME="@YourNickname"` - Please enter your Nickname that you want to be displayed on your questions page!
+<br>
+`API_DOMAIN_NAME="ask.example.com"` - Enter there a valid domain name where your Frontend and Application API will be (ask.example.com/api/v1/fetch_all_questions - for example) - currently must be the same!
+
+<br><br>
+
+### Admin Panel
+
+- Last step of this mess! Just pull the image and deploy with one short command:
+
+`docker run -d --name asklvkaszusadmin -p 3032:3032 -e YOUR_NICKNAME="@YourNickname" --restart unless-stopped lvkaszus/asklvkaszus-admin:latest`
+
+Short explanation:
+<br>
+`-p 3032:3032` - Please enter there your port number that your Admin Panel will use. Do not change the numbers after the `:`!
+<br><br>
+`YOUR_NICKNAME="@YourNickname"` - Please enter your Nickname that you want to be displayed on your questions page!
+
+<br>
+
+#### After installation Steps
+
+When you are done installing everything above for this project, head out to the <a href="https://github.com/lvkaszus/asklvkaszus-react/wiki/After-installation-steps">After installation steps</a> page to expose your freshly installed Anonymous Q&A application like this one to your domain name and world-wide web!
+
+
+#### You experienced problems after installation process?
+
+If you experienced any problems after the installation, visit <a href="https://github.com/lvkaszus/asklvkaszus-react/wiki/Common-problems-after-Installation">Common problems after Installation</a> wiki page for further help!
+
+
+## Manual Installation
+
+Follow these steps, when you want to install this application with Frontend and Admin Panel:
 
 - Install required packages by using this command if you are using APT Package Manager and Ubuntu:
 
@@ -94,8 +237,6 @@ EXIT;
 - And from now, you are ready to install core components of this project like Backend, then Frontend and lastly the Admin Panel!
 
 <br><br>
-
-### Backend
 
 - Create Python Virtual Environment for Ask @lvkaszus! Backend and enable it:
 
