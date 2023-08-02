@@ -131,7 +131,7 @@ Short explanation:
 
 - Frontend and also the Admin Panel are pretty easy to setup with Docker. Just pull the image and deploy with one short command:
 
-`docker run -d --name asklvkaszusfrontend -p 3031:3031 -e YOUR_NICKNAME="@YourNickname" -e API_DOMAIN_NAME="ask.example.com" --restart unless-stopped lvkaszus/asklvkaszus-frontend:latest`
+`docker run -d --name asklvkaszusfrontend --network asklvkaszus-network -p 3031:3031 -e YOUR_NICKNAME="@YourNickname" -e API_DOMAIN_NAME="ask.example.com" --restart unless-stopped lvkaszus/asklvkaszus-frontend:latest`
 
 Short explanation:
 <br>
@@ -147,7 +147,7 @@ Short explanation:
 
 - Last step of this mess! Just pull the image and deploy with one short command:
 
-`docker run -d --name asklvkaszusadmin -p 3032:3032 -e YOUR_NICKNAME="@YourNickname" --restart unless-stopped lvkaszus/asklvkaszus-admin:latest`
+`docker run -d --name asklvkaszusadmin --network asklvkaszus-network -p 3032:3032 -e YOUR_NICKNAME="@YourNickname" --restart unless-stopped lvkaszus/asklvkaszus-admin:latest`
 
 Short explanation:
 <br>
