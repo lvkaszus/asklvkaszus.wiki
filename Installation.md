@@ -24,7 +24,97 @@ You have two ways to deploy this project on your own server. You can use Docker 
 
 ### Docker Compose
 
-- TODO!
+- Install Docker Compose if you didn't did this previously:
+
+`sudo apt install docker-compose`
+
+- Create new Docker Compose file, using this command:
+
+`nano docker-compose.yml`
+
+- Paste this to your new Docker Compose file:
+
+⚠️ WARNING! Modify Environment Variables, Credentials and Domain Names/URLs accordingly! ⚠️
+
+```
+version: '3.8'
+
+services:
+  asklvkaszusdatabase:
+    image: mariadb:latest
+    container_name: asklvkaszusdatabase
+    networks:
+      - asklvkaszus-network
+    environment:
+      MYSQL_USER: asklvkaszus
+      MYSQL_PASSWORD: changemeplease
+      MYSQL_ROOT_PASSWORD: changemeplease
+      MYSQL_DATABASE: asklvkaszus
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+
+  asklvkaszusredis:
+    image: redis:latest
+    container_name: asklvkaszusredis
+    networks:
+      - asklvkaszus-network
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  asklvkaszusbackend:
+    image: lvkaszus/asklvkaszus-backend:latest
+    container_name: asklvkaszusbackend
+    networks:
+      - asklvkaszus-network
+    environment:
+      MAIN_ACCESS_URL: "https://example.com"
+      ADMIN_ACCESS_URL: "https://example.com"
+      AUTH_KEY: "changeme"
+      MYSQL_HOST: asklvkaszusdatabase
+      MYSQL_PORT: "3306"
+      MYSQL_USER: asklvkaszus
+      MYSQL_PASSWORD: sameasindatabasecontainer
+      MYSQL_DATABASE: asklvkaszus
+      REDIS_URL: "redis://asklvkaszusredis:6379"
+    restart: unless-stopped
+    ports:
+      - "3030:3030"
+
+  asklvkaszusfrontend:
+    image: lvkaszus/asklvkaszus-frontend:latest
+    container_name: asklvkaszusfrontend
+    networks:
+      - asklvkaszus-network
+    environment:
+      YOUR_NICKNAME: "@YourNickname"
+      API_DOMAIN_NAME: "ask.example.com"
+    restart: unless-stopped
+    ports:
+      - "3031:3031"
+
+  asklvkaszusadmin:
+    image: lvkaszus/asklvkaszus-admin:latest
+    container_name: asklvkaszusadmin
+    networks:
+      - asklvkaszus-network
+    environment:
+      YOUR_NICKNAME: "@YourNickname"
+    restart: unless-stopped
+    ports:
+      - "3032:3032"
+
+networks:
+  asklvkaszus-network:
+    driver: bridge
+```
+
+- If you are done editing your Docker Compose file, just save it and deploy this application by using this command:
+
+`docker-compose up -d`
+
+- You are pretty much done! Check if application is running correctly by visiting Main Domain of your application and also Administrator Panel using second Domain Name you just configured!
 
 ### Docker CLI
 
