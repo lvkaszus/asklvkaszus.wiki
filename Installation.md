@@ -192,13 +192,13 @@ Short explanation:
 <br><br>
 - After you installed MariaDB Database and Redis Server successfully, you can now finally deploy backend container.
 
-`docker run -d --name asklvkaszusbackend --network asklvkaszus-network -e MAIN_ACCESS_URL="https://example.com" -e ADMIN_ACCESS_URL="https://example.com" -e SENDMSG_LIMIT="10 per hour" -e ADMIN_LIMIT="50 per hour" -e AUTH_KEY="changeme" -e MYSQL_HOST=asklvkaszusdatabase -e MYSQL_PORT="3306" -e MYSQL_USER="asklvkaszus" -e MYSQL_PASSWORD="sameasindatabasecontainer" -e MYSQL_DATABASE="asklvkaszus" -e REDIS_HOST="asklvkaszusredis" -e REDIS_PORT="6379" -e REDIS_DBS_0="0" -e REDIS_DBS_1="1" --restart unless-stopped -p 3030:3030 lvkaszus/asklvkaszus-backend:latest`
+`docker run -d --name asklvkaszusbackend --network asklvkaszus-network -e MAIN_ACCESS_URL="ask.example.com" -e ADMIN_ACCESS_URL="admin-ask.example.com" -e SENDMSG_LIMIT="10 per hour" -e ADMIN_LIMIT="50 per hour" -e AUTH_KEY="changeme" -e MYSQL_HOST=asklvkaszusdatabase -e MYSQL_PORT="3306" -e MYSQL_USER="asklvkaszus" -e MYSQL_PASSWORD="sameasindatabasecontainer" -e MYSQL_DATABASE="asklvkaszus" -e REDIS_HOST="asklvkaszusredis" -e REDIS_PORT="6379" -e REDIS_DBS_0="0" -e REDIS_DBS_1="1" --restart unless-stopped -p 3030:3030 lvkaszus/asklvkaszus-backend:latest`
 
 Short explanation:
 <br>
-`MAIN_ACCESS_URL="https://example.com"` - Please enter there your main application URL where users will ask you questions.
+`MAIN_ACCESS_URL="ask.example.com"` - Please enter there your main application URL where users will ask you questions.
 <br>
-`ADMIN_ACCESS_URL="https://example.com"` - Please enter there your application URL where you will be logging in for replying or deleting your questions.
+`ADMIN_ACCESS_URL="admin-ask.example.com"` - Please enter there your application URL where you will be logging in for replying or deleting your questions.
 <br><br>
 `SENDMSG_LIMIT="10 per hour"` - How many requests are allowed in what period of time for sending questions? - '10 per hour' is default.
 <br>
