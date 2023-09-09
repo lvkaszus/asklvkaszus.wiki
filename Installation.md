@@ -69,15 +69,20 @@ services:
     networks:
       - asklvkaszus-network
     environment:
-      MAIN_ACCESS_URL: "https://example.com"
-      ADMIN_ACCESS_URL: "https://example.com"
+      MAIN_ACCESS_URL: "ask.example.com"
+      ADMIN_ACCESS_URL: "admin-ask.example.com"
+      SENDMSG_LIMIT: "10 per hour"
+      ADMIN_LIMIT: "50 per hour"
       AUTH_KEY: "changeme"
-      MYSQL_HOST: asklvkaszusdatabase
+      MYSQL_HOST: "asklvkaszusdatabase"
       MYSQL_PORT: "3306"
-      MYSQL_USER: asklvkaszus
-      MYSQL_PASSWORD: sameasindatabasecontainer
-      MYSQL_DATABASE: asklvkaszus
-      REDIS_URL: "redis://asklvkaszusredis:6379"
+      MYSQL_USER: "asklvkaszus"
+      MYSQL_PASSWORD: "admin"
+      MYSQL_DATABASE: "asklvkaszus"
+      REDIS_HOST: "asklvkaszusredis"
+      REDIS_PORT: "6379"
+      REDIS_DBS_0: "0"
+      REDIS_DBS_1: "1"
     restart: unless-stopped
     ports:
       - "3030:3030"
@@ -187,13 +192,17 @@ Short explanation:
 <br><br>
 - After you installed MariaDB Database and Redis Server successfully, you can now finally deploy backend container.
 
-`docker run -d --name asklvkaszusbackend --network asklvkaszus-network -e MAIN_ACCESS_URL="https://example.com" -e ADMIN_ACCESS_URL="https://example.com" -e AUTH_KEY="changeme" -e MYSQL_HOST=asklvkaszusdatabase -e MYSQL_PORT="3306" -e MYSQL_USER="asklvkaszus" -e MYSQL_PASSWORD="sameasindatabasecontainer" -e MYSQL_DATABASE="asklvkaszus" -e REDIS_URL="redis://asklvkaszusredis:6379" --restart unless-stopped -p 3030:3030 lvkaszus/asklvkaszus-backend:latest`
+`docker run -d --name asklvkaszusbackend --network asklvkaszus-network -e MAIN_ACCESS_URL="https://example.com" -e ADMIN_ACCESS_URL="https://example.com" -e SENDMSG_LIMIT="10 per hour" -e ADMIN_LIMIT="50 per hour" -e AUTH_KEY="changeme" -e MYSQL_HOST=asklvkaszusdatabase -e MYSQL_PORT="3306" -e MYSQL_USER="asklvkaszus" -e MYSQL_PASSWORD="sameasindatabasecontainer" -e MYSQL_DATABASE="asklvkaszus" -e REDIS_HOST="asklvkaszusredis" -e REDIS_PORT="6379" -e REDIS_DBS_0="0" -e REDIS_DBS_1="1" --restart unless-stopped -p 3030:3030 lvkaszus/asklvkaszus-backend:latest`
 
 Short explanation:
 <br>
 `MAIN_ACCESS_URL="https://example.com"` - Please enter there your main application URL where users will ask you questions.
 <br>
 `ADMIN_ACCESS_URL="https://example.com"` - Please enter there your application URL where you will be logging in for replying or deleting your questions.
+<br><br>
+`SENDMSG_LIMIT="10 per hour"` - How many requests are allowed in what period of time for sending questions? - '10 per hour' is default.
+<br>
+`ADMIN_LIMIT="50 per hour"` - How many requests are allowed in what period of time for an administrator? - '50 per hour' is default.
 <br><br>
 `AUTH_KEY="changeme"` - Generate random password with good length (32 characters recommended), this will be used to authenticate you to the API that Admin Page uses.
 
@@ -211,7 +220,13 @@ Short explanation:
 
 <br>
 
-`REDIS_URL="redis://asklvkaszusredis:6379"` - Enter your Redis URL with port at the end of it for Backend Rate-limiting. If you didn't do anything with Redis Configuration, just leave defaults there and change Redis hostname if you want.
+`REDIS_HOST="asklvkaszusredis"` - Hostname or IP Address to your Redis Server where rate-limiting and temporary data will be stored. 'asklvkaszusredis' will mostly work.
+<br>
+`REDIS_PORT="6379"` - Port number of your Redis Server - 6379 is default.
+<br>
+`REDIS_DBS_0="0"` - Database numbers in your Redis Server. Number '0' is for rate-limiting data.
+<br>
+`REDIS_DBS_1="1"` - Database numbers in your Redis Server. Number '1' is for temporary data (only for storing generated ID's temporarily for now)
 
 - And that's should be it for Backend installation and configuration!
 
@@ -340,31 +355,39 @@ EXIT;
 
 `nano asklvkaszus-backend.py`
 
-- Search for `# BEGIN CONFIGURATION` line and modify some things below it:
+- Search for `# ----- BEGINNING OF CONFIGURATION -----` line and modify some things below it:
 
 <br>
 
-`CORS(app, origins=["http://YOUR_MAIN_FRONTEND", "http://YOUR_ADMIN_FRONTEND"])` - Please enter there your Main Frontend URL and Admin Panel URL with HTTPS at the beginning.
+`FRONTEND_HOST = "your-frontend.host"` and `ADMIN_HOST = "your-backend.host"` - Please enter there your Main Frontend URL and Admin Panel URL WITHOUT HTTPS at the beginning.
 
 <br>
 
-`API_KEY = "changeme"` - Generate random password with good length (32 characters recommended), this will be used to authenticate you to the API that Admin Page uses.
+`SENDMSG_LIMIT = "10 per hour"` and `ADMIN_LIMIT = "50 per hour"` - Please set your rate-limiting rules to fit your needs. If you want, you can leave defaults there.
 
 <br>
 
-`host='localhost'` - Enter your MariaDB Database Server hostname. If you are installing it on the same host, you can leave defaults there.
-<br>
-`port=3306` - Enter your MariaDB Database Server port. If you didn't change MariaDB port, you can leave defaults there.
-<br>
-`user='asklvkaszus'` - Enter your MariaDB User for Backend access. If you didn't change username, you can leave defaults there.
-<br>
-`password='changeme'` - Please change this default password to password that you provided to Backend user when configuring MariaDB Server.
-<br>
-`database='asklvkaszus'` - Enter your Database Name from MariaDB that Backend will use to store your questions and answers. If you didn't change Database Name, you can leave defaults there.
+`API_KEY = "changeme"` - Your secret API Authentication Key for Authorization by using API or Admin Panel (replying to questions, deleting them etc.) Please change it from 'changeme' and set it to something that has ideally +24 characters.
 
 <br>
 
-`redisurl = "redis://localhost:6379"` - Enter your Redis URL with port at the end of it for Backend Rate-limiting. If you didn't do anything with Redis Configuration, just leave defaults there.
+`SQL_HOST = 'localhost'` - Enter your MariaDB Database Server hostname. If you are installing it on the same host, you can leave defaults there.
+<br>
+`SQL_PORT = 3306` - Enter your MariaDB Database Server port. If you didn't change MariaDB port, you can leave defaults there.
+<br>
+`SQL_USER = 'asklvkaszus'` - Enter your MariaDB User for Backend access. If you didn't change username, you can leave defaults there.
+<br>
+`SQL_PASSWORD = 'admin'` - Password of your MySQL/MariaDB User that you provided above. Please change it from 'admin' and set it to something that has ideally +16 characters.
+<br>
+`SQL_DATABASE = 'asklvkaszus'` - Enter your Database Name from MariaDB that Backend will use to store your questions and answers. If you didn't change Database Name, you can leave defaults there.
+
+<br>
+
+`REDIS_HOST = 'localhost'` - Hostname or IP Address to your Redis Server where rate-limiting and temporary data will be stored. 'localhost' is default.
+<br>
+`REDIS_PORT = 6379` - Port number of your Redis Server - 6379 is default.
+<br>
+`REDIS_DBS = [0, 1]` - Database numbers in your Redis Server. Number '0' is for rate-limiting data, and '1' is for temporary data (only for storing generated ID's temporarily for now)
 
 
 - And that's should be it for configuring Backend. Save the file by pressing `Ctrl+S` and exit the editor by pressing `Ctrl+X`.
