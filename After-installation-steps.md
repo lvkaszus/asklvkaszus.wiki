@@ -26,7 +26,7 @@ sudo firewall-cmd --reload
 
 # Expose your instance to world-wide web!
 
-Exposing your instance is mandatory step to allow receiving anonymous questions from people or your friends, and also to manage your installed instance! Scroll down to see how to configure NGINX as a Reverse Proxy for Docker or Non-Docker Instance. If you don't want to use NGINX and use Apache2 as a Reverse Proxy for this project - see Apache2 as a Reverse Proxy for Docker or Non-Docker Instance.
+Exposing your instance is mandatory step to allow receiving anonymous questions from people or your friends, and also to manage your installed instance! Scroll down to see how to configure NGINX as a Reverse Proxy for Docker or Non-Docker Instance.
 
 ## Install and configure NGINX as a Reverse Proxy
 
@@ -291,24 +291,6 @@ sudo chown -R www-data:www-data /var/www/asklvkaszus-admin # If you specified ot
 
 - Your App should be now available when you visit your domain name where you wanted to install this project! If everything works correctly, then congratulations - You Made It!
 
-
-#### You experienced problems after installation process?
-
-If you experienced any problems after the installation, visit <a href="https://github.com/lvkaszus/asklvkaszus-react/wiki/Common-problems-after-Installation">Common problems after Installation</a> wiki page for further help!
-
-## Install and configure Apache2 as a Reverse Proxy
-
-### Apache2 - for Docker Instance
-
-- TODO!
-
-#### You experienced problems after installation process?
-
-If you experienced any problems after the installation, visit <a href="https://github.com/lvkaszus/asklvkaszus-react/wiki/Common-problems-after-Installation">Common problems after Installation</a> wiki page for further help!
-
-### Apache2 - for Non-Docker Instance
-
-- TODO!
 
 #### You experienced problems after installation process?
 
